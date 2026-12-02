@@ -1,0 +1,33 @@
+services:
+  wallet-api:
+    build:
+      context: .
+      target: runtime
+    image: wallet-api:local
+    ports:
+      - "8000:8000"
+    environment:
+      WALLET_DATABASE_PATH: /data/wallet.db
+    volumes:
+      - wallet_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+  test:
+    build:
+      context: .
+      target: test
+    image: wallet-api-test:local
+    profiles: ["test"]
+    command: ["python", "-m", "pytest", "-q"]
+    environment:
+      WALLET_DATABASE_PATH: /tmp/wallet-test.db
+    volumes: []
+
+volumes:
+  wallet_data:
